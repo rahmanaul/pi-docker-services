@@ -1,0 +1,43 @@
+---
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: centralized-postgres
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
+      POSTGRES_DB: ${POSTGRES_DB:-appdb}
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init:/docker-entrypoint-initdb.d:ro
+
+    ports:
+      - "5432:5432"
+
+    # Raspberry Pi 4B 8GB optimized
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 1G
+        reservations:
+          memory: 256M
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-admin}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+    networks:
+      - services-network
+
+volumes:
+  postgres_data:
+
+networks:
+  services-network:
+    external: true

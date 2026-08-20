@@ -1,0 +1,45 @@
+---
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: centralized-redis
+    restart: unless-stopped
+
+    command: >
+      redis-server
+      --requirepass ${REDIS_PASSWORD:-changeme}
+      --maxmemory 128mb
+      --maxmemory-policy allkeys-lru
+      --appendonly yes
+      --appendfsync everysec
+
+    volumes:
+      - redis_data:/data
+
+    ports:
+      - "6379:6379"
+
+    # Raspberry Pi 4B 8GB optimized
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 256M
+        reservations:
+          memory: 64M
+
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-changeme}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+    networks:
+      - services-network
+
+volumes:
+  redis_data:
+
+networks:
+  services-network:
+    external: true

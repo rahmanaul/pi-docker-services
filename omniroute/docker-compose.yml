@@ -1,0 +1,32 @@
+---
+services:
+  omniroute:
+    image: diegosouzapw/omniroute:latest
+    container_name: omniroute
+    restart: unless-stopped
+    stop_grace_period: 40s
+
+    volumes:
+      - omniroute-data:/app/data
+
+    ports:
+      - "${OMNIROUTE_PORT:-20128}:20128"
+
+    # Raspberry Pi 4B 8GB optimized
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 256M
+        reservations:
+          memory: 64M
+
+    networks:
+      - services-network
+
+volumes:
+  omniroute-data:
+
+networks:
+  services-network:
+    external: true

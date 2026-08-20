@@ -1,0 +1,153 @@
+---
+services:
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: centralized-prometheus
+    restart: unless-stopped
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--web.enable-lifecycle'
+    volumes:
+      - ../prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ../prometheus/alerts:/etc/prometheus/alerts:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "9090:9090"
+    networks:
+      - services-network
+
+  alertmanager:
+    image: prom/alertmanager:latest
+    container_name: centralized-alertmanager
+    restart: unless-stopped
+    command:
+      - '--config.file=/etc/alertmanager/alertmanager.yml'
+      - '--web.external-url=http://centralized-alertmanager:9093'
+    volumes:
+      - ./alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+    ports:
+      - "9093:9093"
+    networks:
+      - services-network
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: centralized-grafana
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-changeme}
+      GF_INSTALL_PLUGINS: ""
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ../grafana/provisioning:/etc/grafana/provisioning:ro
+    ports:
+      - "3000:3000"
+    networks:
+      - services-network
+    depends_on:
+      - prometheus
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:latest
+    container_name: centralized-cadvisor
+    restart: unless-stopped
+    privileged: true
+    devices:
+      - /dev/kmsg:/dev/kmsg
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+      - /dev/disk/:/dev/disk:ro
+    ports:
+      - "8080:8080"
+    networks:
+      - services-network
+
+  node-exporter:
+    image: prom/node-exporter:latest
+    container_name: centralized-node-exporter
+    restart: unless-stopped
+    command:
+      - '--path.procfs=/host/proc'
+      - '--path.sysfs=/host/sys'
+      - '--path.rootfs=/host/root'
+      - '--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)'
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/host/root:ro
+    ports:
+      - "9100:9100"
+    networks:
+      - services-network
+
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:latest
+    container_name: centralized-postgres-exporter
+    restart: unless-stopped
+    environment:
+      DATA_SOURCE_NAME: "postgresql://${POSTGRES_USER:-admin}:${POSTGRES_PASSWORD:-changeme}@centralized-postgres:5432/${POSTGRES_DB:-appdb}?sslmode=disable"
+    ports:
+      - "9187:9187"
+    networks:
+      - services-network
+
+  redis-exporter:
+    image: oliver006/redis_exporter:latest
+    container_name: centralized-redis-exporter
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-changeme}
+      REDIS_ADDR: centralized-redis:6379
+    ports:
+      - "9121:9121"
+    networks:
+      - services-network
+
+  resend-webhook:
+    image: alpine:latest
+    container_name: centralized-resend-webhook
+    restart: unless-stopped
+    command:
+      - /bin/sh
+      - -c
+      - |
+        apk add --no-cache curl
+        echo "Starting webhook server on port 9876..."
+        while true; do
+          response=$(echo -e "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\n\r\nOK" | nc -l -p 9876)
+          if [ -n "$response" ]; then
+            echo "Sending alert email..."
+            curl -s "https://api.resend.com/emails" \
+              -H "Authorization: Bearer ${RESEND_API_KEY}" \
+              -H "Content-Type: application/json" \
+              -d "{
+                \"from\": \"alerts@${FROM_DOMAIN}\",
+                \"to\": [\"${ALERT_TO_EMAIL}\"],
+                \"subject\": \"Infrastructure Alert\",
+                \"html\": \"<pre>$response</pre>\"
+              }"
+          fi
+        done
+    environment:
+      RESEND_API_KEY: ${RESEND_API_KEY}
+      FROM_DOMAIN: ${FROM_DOMAIN:-aulia-rahman.com}
+      ALERT_TO_EMAIL: ${ALERT_TO_EMAIL}
+    ports:
+      - "9876:9876"
+    networks:
+      - services-network
+
+volumes:
+  prometheus_data:
+  grafana_data:
+
+networks:
+  services-network:
+    external: true
