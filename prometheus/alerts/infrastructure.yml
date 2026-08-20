@@ -45,6 +45,15 @@ groups:
         annotations:
           summary: "Redis memory usage above 90%"
 
+      # AI Gateway alerts
+      - alert: OmniRouteDown
+        expr: time() - container_last_seen{name="omniroute"} > 60
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "OmniRoute AI Gateway is down"
+
       # Pi hardware alerts
       - alert: CPUHot
         expr: node_hwmon_temp_celsius > 75

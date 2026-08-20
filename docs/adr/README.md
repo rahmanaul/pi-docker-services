@@ -10,6 +10,7 @@ This directory contains the Architecture Decision Records (ADRs) for the central
 | 0002 | Monitoring and Alerting Strategy | Accepted | 2025-06-06 |
 | 0003 | Redis Isolation via Key Prefixing | Accepted | 2025-06-06 |
 | 0004 | App-Side Connection Pooling | Accepted | 2025-06-06 |
+| 0005 | Centralized AI Gateway | Accepted | 2026-08-20 |
 
 ## What is an ADR?
 

@@ -1,7 +1,7 @@
 ---
 services:
   omniroute:
-    image: diegosouzapw/omniroute:latest
+    image: diegosouzapw/omniroute:3.8.49
     container_name: omniroute
     restart: unless-stopped
     stop_grace_period: 40s

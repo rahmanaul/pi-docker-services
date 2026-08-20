@@ -9,6 +9,7 @@ Shared services for Raspberry Pi applications. Instead of each app running its o
 ├── postgres/          # Centralized PostgreSQL 16
 ├── redis/             # Centralized Redis 7
 ├── cloudflared/        # Cloudflare Tunnel for secure remote access
+├── omniroute/         # OmniRoute AI Gateway (shared LLM routing)
 ├── monitoring/        # Prometheus + Grafana + exporters
 ├── prometheus/         # Prometheus config and alerts
 ├── grafana/            # Grafana dashboards and provisioning
@@ -66,6 +67,16 @@ docker compose up -d
 
 The tunnel connects to Cloudflare's edge and allows you to expose services securely without opening ports. Configure your tunnel routes in the Cloudflare Zero Trust dashboard.
 
+### 6. Configure AI Gateway (needed by apps with AI features)
+
+```bash
+cd omniroute
+cp .env.example .env
+docker compose up -d
+```
+
+OmniRoute is the shared AI Gateway (see [ADR 0005](docs/adr/0005-centralized-ai-gateway.md)): one OpenAI-compatible endpoint that all apps and dev tools use for LLM features. Provider API keys and routing rules are configured in its dashboard — consumers hold no provider credentials. Off-site access is via Tailscale.
+
 ## Management Scripts
 
 ### PostgreSQL
@@ -122,6 +133,20 @@ const redis = createClient({
 });
 ```
 
+### AI Gateway Connection
+
+OpenAI-compatible endpoint — point any OpenAI client at the base URL:
+
+```
+# From another container on services-network
+http://omniroute:20128/v1
+
+# From host / LAN
+http://<pi-ip>:20128/v1
+```
+
+Provider credentials live only in the gateway. If client API keys are enabled in the OmniRoute dashboard, give each consumer its own key (revocable, with a per-key usage trail).
+
 ## Monitoring & Alerts
 
 Grafana comes pre-configured with:
@@ -146,11 +171,12 @@ Access dashboards at `http://your-pi-ip:3000`
 |---------|-----------|--------------|
 | Postgres | 2 cores | 1GB |
 | Redis | 1 core | 256MB |
+| OmniRoute | 1 core | 256MB |
 | Prometheus | - | ~500MB |
 | Grafana | - | ~200MB |
 | Exporters | - | ~150MB |
 
-Total: ~2GB RAM reserved for infrastructure, ~6GB available for your apps.
+Total: ~2.25GB RAM reserved for infrastructure, ~5.75GB available for your apps.
 
 ## Documentation
 
@@ -160,3 +186,4 @@ Total: ~2GB RAM reserved for infrastructure, ~6GB available for your apps.
   - [0002: Monitoring & Alerting](docs/adr/0002-monitoring-and-alerting.md)
   - [0003: Redis Isolation](docs/adr/0003-redis-isolation-strategy.md)
   - [0004: Connection Pooling](docs/adr/0004-connection-pooling-strategy.md)
+  - [0005: Centralized AI Gateway](docs/adr/0005-centralized-ai-gateway.md)

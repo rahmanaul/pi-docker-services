@@ -18,6 +18,11 @@ docker network create services-network
 Apps connect to centralized services using their container names as hostnames:
 - PostgreSQL: `centralized-postgres:5432`
 - Redis: `centralized-redis:6379`
+- AI Gateway: `omniroute:20128` (OpenAI-compatible `/v1` endpoint)
+
+### AI Gateway
+
+OmniRoute is the shared AI Gateway (ADR 0005): all apps and dev tools use its single OpenAI-compatible endpoint for LLM features. It holds the provider credentials and spend authority — any container on `services-network` can consume the shared provider pool, so prefer per-consumer client API keys if enabled. Off-site access is via Tailscale.
 
 ### Service Isolation Strategy
 
@@ -44,6 +49,7 @@ Apps handle their own connection pooling (via ORMs, clients, or app-level pools)
 postgres/          # PostgreSQL 16 service and management scripts
 redis/             # Redis 7 with AOF persistence
 cloudflared/       # Cloudflare Tunnel for remote access
+omniroute/         # OmniRoute AI Gateway (shared LLM routing)
 monitoring/        # Prometheus + Grafana + exporters
 prometheus/        # Prometheus config and alert rules
 grafana/           # Grafana dashboards and provisioning
@@ -125,17 +131,27 @@ port: 6379
 password: <redis-password>
 ```
 
+### AI Gateway (OmniRoute)
+OpenAI-compatible base URL:
+```
+# From another container
+http://omniroute:20128/v1
+# From host
+http://localhost:20128/v1
+```
+
 ## Resource Limits (Raspberry Pi 4B 8GB)
 
 | Service | CPU | Memory |
 |---------|-----|--------|
 | Postgres | 2 cores | 1GB |
 | Redis | 1 core | 256MB |
+| OmniRoute | 1 core | 256MB |
 | Prometheus | - | ~500MB |
 | Grafana | - | ~200MB |
 | Exporters | - | ~150MB |
 
-Total: ~2GB RAM reserved for infrastructure, ~6GB available for apps.
+Total: ~2.25GB RAM reserved for infrastructure, ~5.75GB available for apps.
 
 ## Monitoring & Alerts
 

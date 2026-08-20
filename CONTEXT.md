@@ -7,6 +7,10 @@ Shared infrastructure containers that multiple applications connect to, reducing
 - **Centralized Postgres**: PostgreSQL 16, default database service
 - **Centralized Redis**: Redis 7, default caching service
 - **Cloudflare Tunnel**: Secure remote access tunnel to Cloudflare Zero Trust
+- **AI Gateway**: OmniRoute — shared LLM routing (see **AI Gateway**)
+
+### AI Gateway
+The shared entry point for all AI features (**OmniRoute**). Apps and dev tools speak one OpenAI-compatible protocol to it; it holds the provider credentials and routing rules. Unlike other centralized services, which hold *data*, the AI Gateway holds **spend authority** — everything connected to it draws from the same pool of provider credits.
 
 ### Service Isolation Strategy
 Each app gets:
