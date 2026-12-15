@@ -10,7 +10,7 @@ services:
       - omniroute-data:/app/data
 
     ports:
-      - "${OMNIROUTE_PORT:-20128}:20128"
+      - "127.0.0.1:${OMNIROUTE_PORT:-20128}:20128"
 
     # Raspberry Pi 4B 8GB optimized
     deploy:

@@ -15,7 +15,7 @@ services:
       - ./init:/docker-entrypoint-initdb.d:ro
 
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
 
     # Raspberry Pi 4B 8GB optimized
     deploy:

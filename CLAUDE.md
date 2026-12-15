@@ -108,7 +108,7 @@ cd monitoring
 docker compose up -d
 ```
 
-Access Grafana at `http://<pi-ip>:3000` with credentials from `monitoring/.env`.
+Ports are bound to localhost on the Pi. Open a tunnel with `ssh -L 3000:localhost:3000 <user>@<pi-ip>`, then access Grafana at `http://localhost:3000` with credentials from `monitoring/.env`.
 
 ## Connection Strings
 

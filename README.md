@@ -54,7 +54,7 @@ cp .env.example .env
 docker compose up -d
 ```
 
-Access Grafana at `http://your-pi-ip:3000` (admin / password from .env)
+Ports are bound to localhost on the Pi. Open a tunnel with `ssh -L 3000:localhost:3000 <user>@<pi-ip>`, then access Grafana at `http://localhost:3000` (admin / password from .env)
 
 ### 5. Configure Cloudflare Tunnel (optional)
 
@@ -141,8 +141,8 @@ OpenAI-compatible endpoint — point any OpenAI client at the base URL:
 # From another container on services-network
 http://omniroute:20128/v1
 
-# From host / LAN
-http://<pi-ip>:20128/v1
+# From host (or through an SSH tunnel)
+http://localhost:20128/v1
 ```
 
 Provider credentials live only in the gateway. If client API keys are enabled in the OmniRoute dashboard, give each consumer its own key (revocable, with a per-key usage trail).
@@ -163,7 +163,7 @@ Alerts trigger when:
 - Memory usage > 90%
 - Database connections high
 
-Access dashboards at `http://your-pi-ip:3000`
+Access dashboards at `http://localhost:3000` through the SSH tunnel above
 
 ## Resource Limits (Raspberry Pi 4B 8GB)
 
